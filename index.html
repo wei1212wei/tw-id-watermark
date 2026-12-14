@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google-site-verification" content="NJHihOPoxhMgjlM20nKs-5L0byli69e051ekLOflWjM" />
+  <title>2026 台灣身分證／證件影本本機防盜浮水印工具｜免上傳・自動清 EXIF・正反面合圖與 A4 PDF</title>
+  <meta name="description" content="完全免費、純瀏覽器本機運作的台灣身分證、健保卡、存摺影本防盜浮水印產生器。支援租屋、報到、勞務報酬請款、銀行開戶等 8 大情境一鍵套用，自動加民國日期、轉黑白影本、清除 EXIF 定位個資，一鍵匯出正反面合圖或 A4 PDF，照片絕不上傳任何伺服器。" />
+  <link rel="canonical" href="https://wei1212wei.github.io/tw-id-watermark/" />
+  <meta property="og:title" content="2026 台灣身分證／證件影本本機防盜浮水印工具（免上傳伺服器）" />
+  <meta property="og:description" content="租屋、報到、接案請款傳證件前必用：純本機加斜向防盜浮水印、自動清除 EXIF 定位個資、支援正反面合併下載與 A4 PDF 列印。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://wei1212wei.github.io/tw-id-watermark/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "2026 台灣身分證／證件影本本機防盜浮水印工具",
+    "url": "https://wei1212wei.github.io/tw-id-watermark/",
+    "applicationCategory": "UtilityApplication",
+    "operatingSystem": "Any",
+    "inLanguage": "zh-Hant-TW",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "TWD" },
+    "description": "純瀏覽器本機 HTML5 Canvas 運算，照片不上傳伺服器，一鍵為身分證、健保卡、存摺影本加上台灣常見用途斜向防盜浮水印並自動移除 EXIF 定位資訊。"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "使用這個身分證浮水印工具，我的照片會上傳到伺服器嗎？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "不會。所有圖片讀取、黑白處理、斜向浮水印繪製與下載合成皆在您的瀏覽器本機透過 HTML5 Canvas 完成，完全沒有後端伺服器，您可以開啟網頁後直接斷開網路實測。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "身分證影本浮水印要寫什麼才最安全？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "建議同時標註三項資訊：對象名稱（例如限某公司或某房東專用）、單一用途（例如僅供本次勞務報酬請款報稅使用・禁止他用）與當日日期（民國或西元），並勾選「轉為黑白影本」避免被彩色翻印濫用。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "這個工具會一併清除手機拍照的 EXIF GPS 定位資訊嗎？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "會。透過 HTML5 Canvas 重新編碼輸出 PNG 或 JPG 圖片時，原始照片中的拍攝地點 GPS 經緯度、手機型號與拍照時間等 EXIF 中繼資料都會自動被徹底移除。"
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent: #dc2626;
+      --soft: #f0fdfa;
+      --warn-bg: #fef2f2;
+      --warn-border: #fecaca;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    .topbar {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 13px;
+      padding: 8px 16px;
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+    .topbar nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+    }
+    .topbar a {
+      color: #cbd5e1;
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .topbar a:hover, .topbar a.active {
+      color: #5eead4;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 26px 24px;
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(22px, 3vw, 30px);
+      line-height: 1.3;
+    }
+    .hero p {
+      margin: 0 0 14px;
+      color: #ccfbf1;
+      font-size: 15px;
+    }
+    .trust-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #f0fdfa;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 16.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    label.field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      margin: 10px 0 5px;
+    }
+    input[type="text"], input[type="date"], select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--ink);
+    }
+    input:focus, select:focus {
+      outline: 2px solid #99f6e4;
+      border-color: var(--primary);
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 6px;
+    }
+    .preset-btn {
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: #1e293b;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .preset-btn:hover { border-color: var(--primary); background: var(--soft); }
+    .preset-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .upload-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .drop-box {
+      border: 2px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 12px 10px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      position: relative;
+    }
+    .drop-box:hover, .drop-box.dragover {
+      border-color: var(--primary);
+      background: var(--soft);
+    }
+    .drop-box input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .drop-title { font-size: 13px; font-weight: 700; color: #0f172a; }
+    .drop-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+    .drop-status { font-size: 11.5px; color: var(--primary); font-weight: 700; margin-top: 4px; }
+    .chk-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-top: 10px;
+    }
+    label.chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #1e293b;
+      cursor: pointer;
+    }
+    label.chk input { width: 16px; height: 16px; accent-color: var(--primary); }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .slider-item {
+      margin-top: 8px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+    }
+    .color-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid #cbd5e1;
+      cursor: pointer;
+      padding: 0;
+    }
+    .swatch.active {
+      outline: 3px solid #0f766e;
+      outline-offset: 2px;
+      border-color: #fff;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-size: 13.5px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-dark:hover { background: #1e293b; }
+    .btn-outline { background: #fff; color: #0f172a; border-color: #cbd5e1; }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-danger { background: var(--warn-bg); color: var(--accent); border-color: var(--warn-border); }
+    .btn-danger:hover { background: #fee2e2; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .preview-stamp {
+      background: #f1f5f9;
+      border-left: 4px solid var(--primary);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #0f172a;
+      word-break: break-all;
+      margin-bottom: 12px;
+    }
+    .canvas-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .canvas-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #f8fafc;
+    }
+    .canvas-box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    canvas.preview-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 14px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      background: #fff;
+    }
+    .cta-box {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1px solid #fcd34d;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-top: 20px;
+    }
+    .cta-box h3 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      color: #78350f;
+    }
+    .cta-box p {
+      margin: 0 0 12px;
+      font-size: 14px;
+      color: #92400e;
+    }
+    .faq-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .faq-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .faq-item h3 { margin: 0 0 6px; font-size: 14.5px; color: #0f172a; }
+    .faq-item p { margin: 0; font-size: 13.5px; color: var(--muted); }
+    .toast {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary-dark);
+      margin-top: 8px;
+      min-height: 20px;
+    }
+    .print-sheet { display: none; }
+    @media print {
+      body { background: #fff; }
+      .topbar, .hero, .no-print { display: none !important; }
+      .wrap { padding: 0; max-width: none; }
+      .print-sheet {
+        display: block !important;
+        padding: 12mm 14mm;
+      }
+      .print-sheet h1 {
+        font-size: 18px;
+        margin: 0 0 4px;
+        text-align: center;
+      }
+      .print-sheet .print-meta {
+        font-size: 12px;
+        color: #334155;
+        text-align: center;
+        margin-bottom: 14px;
+        border-bottom: 1px solid #cbd5e1;
+        padding-bottom: 8px;
+      }
+      .print-block {
+        margin-bottom: 14mm;
+        text-align: center;
+        page-break-inside: avoid;
+      }
+      .print-block h2 {
+        font-size: 13px;
+        margin: 0 0 6px;
+        color: #0f172a;
+      }
+      .print-block img {
+        max-width: 155mm;
+        max-height: 98mm;
+        border: 1px solid #cbd5e1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar no-print">
+    <div class="topbar-inner">
+      <strong>台灣接案與隱私免費工具系列</strong>
+      <nav aria-label="工具導覽">
+        <a href="https://wei1212wei.github.io/tw-id-watermark/" class="active">🛡️ 證件防盜浮水印</a>
+        <a href="https://wei1212wei.github.io/tw-labor-receipt/">📄 勞務報酬單 PDF</a>
+        <a href="https://wei1212wei.github.io/tw-freelance-calc/">🧮 接案扣繳／反推報價</a>
+        <a href="https://famous-selkie-e25bf2.netlify.app/" target="_blank" rel="noopener">🧾 雙語報價／請款單</a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <header class="hero no-print">
+      <h1>2026 台灣身分證／證件影本本機防盜浮水印工具</h1>
+      <p>租屋簽約、員工報到、接案請款、辦門號傳證件前必用——照片 100% 在你的電腦或手機本機加上斜向防盜浮水印，絕不上傳伺服器。</p>
+      <div class="trust-badges">
+        <span class="badge">🔒 0 伺服器上傳（可斷網實測）</span>
+        <span class="badge">🧹 自動清除 EXIF GPS 定位個資</span>
+        <span class="badge">🖨️ 支援正反面合圖與 A4 PDF 列印</span>
+        <span class="badge">🆓 完全免費・免註冊・無廣告浮水印</span>
+      </div>
+    </header>
+
+    <main class="grid no-print">
+      <section aria-label="設定面板">
+        <div class="card">
+          <h2>
+            <span>1. 選擇證件照片（支援身分證／健保卡／存摺）</span>
+          </h2>
+          <div class="upload-row">
+            <div class="drop-box" id="frontDrop">
+              <input type="file" id="frontInput" accept="image/*" aria-label="上傳證件正面照片" />
+              <div class="drop-title">📷 證件正面</div>
+              <div class="drop-sub">點擊選取或拖曳圖片</div>
+              <div class="drop-status" id="frontStatus">尚未載入</div>
+            </div>
+            <div class="drop-box" id="backDrop">
+              <input type="file" id="backInput" accept="image/*" aria-label="上傳證件反面照片" />
+              <div class="drop-title">📷 證件反面</div>
+              <div class="drop-sub">選填，可與正面自動合圖</div>
+              <div class="drop-status" id="backStatus">尚未載入</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-outline" id="loadSampleBtn">🧪 載入示範樣本證件試玩</button>
+            <button type="button" class="btn btn-danger" id="clearAllBtn">🗑️ 一鍵清除所有照片</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>2. 套用台灣常見防盜情境</h2>
+          <div class="preset-grid" id="presetGrid"></div>
+
+          <label class="field-label" for="recipientInput">指定對象／公司／房東名稱（選填，防盜效果加倍）</label>
+          <input type="text" id="recipientInput" placeholder="例：〇〇股份有限公司、王小明房東" maxlength="40" />
+
+          <label class="field-label" for="customTextInput">主要浮水印文字（可直接修改）</label>
+          <input type="text" id="customTextInput" value="僅供本次勞務報酬請款報稅使用・禁止他用" maxlength="80" />
+
+          <div class="row-2">
+            <div>
+              <label class="field-label" for="dateInput">標註日期</label>
+              <input type="date" id="dateInput" />
+            </div>
+            <div>
+              <label class="field-label" for="dateFormatSelect">日期格式</label>
+              <select id="dateFormatSelect">
+                <option value="roc">民國年（民國115年...）</option>
+                <option value="ad">西元年（2026/...）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="chk-row">
+            <label class="chk"><input type="checkbox" id="includeDateChk" checked /><span>自動加上日期</span></label>
+            <label class="chk"><input type="checkbox" id="grayscaleChk" checked /><span>轉為黑白影本（建議）</span></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>3. 浮水印樣式微調</h2>
+          <label class="field-label">浮水印顏色</label>
+          <div class="color-row" id="colorRow">
+            <button type="button" class="swatch active" data-color="#dc2626" style="background:#dc2626" title="警示紅" aria-label="警示紅"></button>
+            <button type="button" class="swatch" data-color="#1e3a8a" style="background:#1e3a8a" title="商務深藍" aria-label="商務深藍"></button>
+            <button type="button" class="swatch" data-color="#334155" style="background:#334155" title="低調深灰" aria-label="低調深灰"></button>
+            <button type="button" class="swatch" data-color="#0f766e" style="background:#0f766e" title="防偽墨綠" aria-label="防偽墨綠"></button>
+            <button type="button" class="swatch" data-color="#000000" style="background:#000000" title="純黑" aria-label="純黑"></button>
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-head"><span>透明度</span><span id="opacityVal">34%</span></div>
+            <input type="range" id="opacityRange" min="15" max="70" value="34" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span>字體大小</span><span id="fontSizeVal">24 px</span></div>
+            <input type="range" id="fontSizeRange" min="14" max="42" value="24" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span>斜向角度</span><span id="angleVal">-28°</span></div>
+            <input type="range" id="angleRange" min="-55" max="55" value="-28" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span>排列間距（越小越密集）</span><span id="spacingVal">標準</span></div>
+            <input type="range" id="spacingRange" min="80" max="240" value="140" />
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="即時預覽與匯出">
+        <div class="card">
+          <h2>
+            <span>即時本機預覽（已自動套用防盜浮水印）</span>
+          </h2>
+          <div class="preview-stamp">
+            <strong>目前浮水印字樣：</strong><span id="finalStampPreview"></span>
+          </div>
+
+          <div class="btn-row" style="margin-top:0; margin-bottom:14px;">
+            <button type="button" class="btn btn-primary" id="downloadCombinedBtn" disabled>⬇️ 下載正反面合併高清圖 (PNG)</button>
+            <button type="button" class="btn btn-dark" id="printPdfBtn" disabled>🖨️ 一鍵列印／另存 A4 PDF</button>
+            <button type="button" class="btn btn-outline" id="downloadFrontBtn" disabled>下載正面 PNG</button>
+            <button type="button" class="btn btn-outline" id="downloadBackBtn" disabled>下載反面 PNG</button>
+          </div>
+          <div class="toast" id="statusToast" role="status" aria-live="polite"></div>
+
+          <div class="canvas-grid" id="previewArea">
+            <div class="empty-state" id="emptyState">
+              <p style="margin:0 0 8px; font-weight:700; color:#0f172a;">尚未載入證件照片</p>
+              <p style="margin:0;">請從左側選取證件正面／反面照片，或點擊「🧪 載入示範樣本證件試玩」立即預覽防盜浮水印效果。</p>
+            </div>
+            <div class="canvas-box" id="frontBox" style="display:none;">
+              <div class="canvas-box-head">
+                <span>正面影本預覽（已去 EXIF）</span>
+                <span id="frontDim" style="font-weight:500; color:#64748b;"></span>
+              </div>
+              <canvas id="frontCanvas" class="preview-canvas"></canvas>
+            </div>
+            <div class="canvas-box" id="backBox" style="display:none;">
+              <div class="canvas-box-head">
+                <span>反面影本預覽（已去 EXIF）</span>
+                <span id="backDim" style="font-weight:500; color:#64748b;"></span>
+              </div>
+              <canvas id="backCanvas" class="preview-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="cta-box">
+          <h3>💼 正在接案、做設計、寫文案或當講師嗎？</h3>
+          <p>
+            如果你還需要<strong>正式勞務報酬單 PDF</strong>、<strong>台灣接案委任承攬合約</strong>、<strong>10 組 LINE 防殺價與催款話術</strong>、以及<strong>2026 9A／9B／50 扣繳與二代健保 Excel 試算表</strong>，可以直接搭配我們全系列工具：
+          </p>
+          <div class="btn-row" style="margin-top:0;">
+            <a class="btn btn-primary" href="https://wei1212wei.github.io/tw-labor-receipt/">📄 直接做勞務報酬單 PDF（免費）</a>
+            <a class="btn btn-outline" href="https://weiwave3.gumroad.com/l/dpxrvc" target="_blank" rel="noopener">🎁 免費領取台灣接案防踩雷工具包 ($0+)</a>
+            <a class="btn btn-dark" id="paidKitLink" href="https://weiwave3.gumroad.com/l/biakcp" target="_blank" rel="noopener">⚡ 台灣接案全套合約與腳本實戰包（碼 LAUNCH25 享 75 折）</a>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <h2>常見問題（台灣證件影本防盜指南）</h2>
+          <div class="faq-grid">
+            <div class="faq-item">
+              <h3>1. 真的完全不會上傳照片嗎？</h3>
+              <p>本工具為純靜態網頁，無任何後端 API。你可以開啟頁面後把 Wi-Fi 與行動網路關閉，依然能完整加浮水印、合成正反面並匯出下載。</p>
+            </div>
+            <div class="faq-item">
+              <h3>2. 為什麼建議勾選「轉為黑白影本」？</h3>
+              <p>黑白影本加上跨過臉部與字號邊緣的半透明斜向字樣，既不影響窗口核對身分，又能大幅降低被彩色翻印、修圖挪作他用的風險。</p>
+            </div>
+            <div class="faq-item">
+              <h3>3. 下載後手機拍照的 GPS 定位會消失嗎？</h3>
+              <p>會。透過 HTML5 Canvas 重新繪製並輸出新的 PNG 檔時，原本照片裡包含住家 GPS 座標、手機型號等 EXIF 資訊都會自動清除。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="print-sheet" id="printSheet" aria-label="A4 列印版面">
+      <h1>證件影本（防盜浮水印專用）</h1>
+      <div class="print-meta" id="printMeta"></div>
+      <div class="print-block" id="printFrontBlock" style="display:none;">
+        <h2>正面影本</h2>
+        <img id="printFrontImg" alt="正面影本" />
+      </div>
+      <div class="print-block" id="printBackBlock" style="display:none;">
+        <h2>反面影本</h2>
+        <img id="printBackImg" alt="反面影本" />
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import {
+      PRESET_PURPOSES,
+      buildWatermarkText,
+      computeFitSize,
+      computeCombinedLayout,
+      normalizeStyleOptions
+    } from './watermark-engine.js';
+
+    const state = {
+      presetId: 'labor',
+      color: '#dc2626',
+      frontImg: null,
+      backImg: null,
+      frontName: '',
+      backName: ''
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // Initialize today's date in local timezone
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    $('dateInput').value = todayIso;
+
+    // Render preset buttons
+    const presetGrid = $('presetGrid');
+    PRESET_PURPOSES.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preset-btn' + (p.id === state.presetId ? ' active' : '');
+      btn.textContent = p.label;
+      btn.dataset.id = p.id;
+      btn.addEventListener('click', () => {
+        state.presetId = p.id;
+        $('customTextInput').value = p.text;
+        presetGrid.querySelectorAll('.preset-btn').forEach((b) => b.classList.toggle('active', b.dataset.id === p.id));
+        renderAll();
+      });
+      presetGrid.appendChild(btn);
+    });
+
+    // Color swatches
+    $('colorRow').querySelectorAll('.swatch').forEach((sw) => {
+      sw.addEventListener('click', () => {
+        state.color = sw.dataset.color;
+        $('colorRow').querySelectorAll('.swatch').forEach((s) => s.classList.toggle('active', s === sw));
+        renderAll();
+      });
+    });
+
+    function getCurrentStamp() {
+      return buildWatermarkText({
+        baseText: $('customTextInput').value,
+        recipient: $('recipientInput').value,
+        isoDate: $('dateInput').value,
+        includeDate: $('includeDateChk').checked,
+        useRocDate: $('dateFormatSelect').value === 'roc'
+      });
+    }
+
+    function getStyle() {
+      const sp = Number($('spacingRange').value);
+      return normalizeStyleOptions({
+        color: state.color,
+        opacity: Number($('opacityRange').value) / 100,
+        fontSize: Number($('fontSizeRange').value),
+        angleDeg: Number($('angleRange').value),
+        spacingX: Math.round(sp * 2.3),
+        spacingY: sp
+      });
+    }
+
+    function drawWatermarkedCanvas(canvas, img, stampText, style, grayscale) {
+      const fit = computeFitSize(img.naturalWidth || img.width, img.naturalHeight || img.height, 1400);
+      canvas.width = fit.width;
+      canvas.height = fit.height;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, fit.width, fit.height);
+
+      // Draw image (optional grayscale)
+      ctx.save();
+      if (grayscale) {
+        ctx.filter = 'grayscale(100%) contrast(105%)';
+      }
+      ctx.drawImage(img, 0, 0, fit.width, fit.height);
+      ctx.restore();
+
+      // Scale font proportionally to canvas width so 600px and 1400px photos look balanced
+      const ratio = Math.max(0.65, fit.width / 960);
+      const fontPx = Math.round(style.fontSize * ratio);
+      const stepY = Math.round(style.spacingY * ratio);
+
+      ctx.save();
+      ctx.globalAlpha = style.opacity;
+      ctx.fillStyle = style.color;
+      ctx.font = `700 ${fontPx}px "Microsoft JhengHei", "Noto Sans TC", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const textMetrics = ctx.measureText(stampText);
+      const stepX = Math.max(Math.round(style.spacingX * ratio), Math.round(textMetrics.width + 64 * ratio));
+      const diag = Math.hypot(fit.width, fit.height);
+
+      ctx.translate(fit.width / 2, fit.height / 2);
+      ctx.rotate((style.angleDeg * Math.PI) / 180);
+
+      for (let y = -diag; y <= diag; y += stepY) {
+        const offset = Math.round(y / stepY) % 2 === 0 ? 0 : stepX / 2;
+        for (let x = -diag; x <= diag; x += stepX) {
+          ctx.fillText(stampText, x + offset, y);
+        }
+      }
+      ctx.restore();
+
+      // Subtle footer bar stamped directly onto image for clear audit trail
+      const barH = Math.max(26, Math.round(30 * ratio));
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.fillRect(0, fit.height - barH, fit.width, barH);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `600 ${Math.max(12, Math.round(13 * ratio))}px "Microsoft JhengHei", "Noto Sans TC", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(stampText, fit.width / 2, fit.height - barH / 2, fit.width - 20);
+      ctx.restore();
+
+      return fit;
+    }
+
+    function renderAll() {
+      const stamp = getCurrentStamp();
+      const style = getStyle();
+      const grayscale = $('grayscaleChk').checked;
+
+      $('finalStampPreview').textContent = stamp;
+      $('opacityVal').textContent = `${Math.round(style.opacity * 100)}%`;
+      $('fontSizeVal').textContent = `${style.fontSize} px`;
+      $('angleVal').textContent = `${style.angleDeg}°`;
+      const spVal = Number($('spacingRange').value);
+      $('spacingVal').textContent = spVal <= 110 ? '密集' : spVal >= 180 ? '寬鬆' : '標準';
+
+      const hasAny = Boolean(state.frontImg || state.backImg);
+      $('emptyState').style.display = hasAny ? 'none' : 'block';
+      $('downloadCombinedBtn').disabled = !hasAny;
+      $('printPdfBtn').disabled = !hasAny;
+      $('downloadFrontBtn').disabled = !state.frontImg;
+      $('downloadBackBtn').disabled = !state.backImg;
+
+      if (state.frontImg) {
+        $('frontBox').style.display = 'block';
+        const dim = drawWatermarkedCanvas($('frontCanvas'), state.frontImg, stamp, style, grayscale);
+        $('frontDim').textContent = `${dim.width} × ${dim.height} px`;
+      } else {
+        $('frontBox').style.display = 'none';
+      }
+
+      if (state.backImg) {
+        $('backBox').style.display = 'block';
+        const dim = drawWatermarkedCanvas($('backCanvas'), state.backImg, stamp, style, grayscale);
+        $('backDim').textContent = `${dim.width} × ${dim.height} px`;
+      } else {
+        $('backBox').style.display = 'none';
+      }
+    }
+
+    function loadFile(file, side) {
+      if (!file || !file.type.startsWith('image/')) {
+        $('statusToast').textContent = '請選擇圖片格式檔案（JPG / PNG / WebP）。';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          if (side === 'front') {
+            state.frontImg = img;
+            state.frontName = file.name;
+            $('frontStatus').textContent = `已載入：${file.name.slice(0, 18)}`;
+          } else {
+            state.backImg = img;
+            state.backName = file.name;
+            $('backStatus').textContent = `已載入：${file.name.slice(0, 18)}`;
+          }
+          $('statusToast').textContent = '✅ 已在本機完成防盜浮水印繪製（圖片未上傳任何伺服器）。';
+          renderAll();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    $('frontInput').addEventListener('change', (e) => loadFile(e.target.files[0], 'front'));
+    $('backInput').addEventListener('change', (e) => loadFile(e.target.files[0], 'back'));
+
+    // Drag and drop support
+    [['frontDrop', 'front'], ['backDrop', 'back']].forEach(([boxId, side]) => {
+      const box = $(boxId);
+      box.addEventListener('dragover', (e) => { e.preventDefault(); box.classList.add('dragover'); });
+      box.addEventListener('dragleave', () => box.classList.remove('dragover'));
+      box.addEventListener('drop', (e) => {
+        e.preventDefault();
+        box.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadFile(e.dataTransfer.files[0], side);
+        }
+      });
+    });
+
+    // Synthetic sample ID generator so users can test safely without uploading real IDs
+    function makeSampleCard(side) {
+      const c = document.createElement('canvas');
+      c.width = 960;
+      c.height = 600;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = side === 'front' ? '#fff7ed' : '#f1f5f9';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(18, 18, c.width - 36, c.height - 36);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 32px "Microsoft JhengHei", sans-serif';
+      ctx.fillText(side === 'front' ? '中華民國國民身分證（示範樣本・正面）' : '中華民國國民身分證（示範樣本・反面）', 48, 86);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '500 24px "Microsoft JhengHei", sans-serif';
+      if (side === 'front') {
+        ctx.fillText('姓名：王示範（SAMPLE）', 48, 175);
+        ctx.fillText('出生年月日：民國 82 年 05 月 12 日', 48, 240);
+        ctx.fillText('發證日期：民國 112 年 08 月 01 日（北市）換發', 48, 305);
+        ctx.fillText('統一編號：A123456789（虛構測試用）', 48, 495);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(680, 145, 210, 260);
+        ctx.fillStyle = '#475569';
+        ctx.font = '700 22px "Microsoft JhengHei", sans-serif';
+        ctx.fillText('大頭照示意區', 718, 282);
+      } else {
+        ctx.fillText('父：王大明　　母：林小美', 48, 175);
+        ctx.fillText('配偶：空白', 48, 240);
+        ctx.fillText('役別：常備役　　出生地：臺北市', 48, 305);
+        ctx.fillText('住址：臺北市信義區示範路一段 100 號 5 樓', 48, 370);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(48, 455, 420, 64);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '600 20px monospace';
+        ctx.fillText('SAMPLE-BARCODE-2026', 110, 494);
+      }
+      const img = new Image();
+      img.src = c.toDataURL('image/png');
+      return img;
+    }
+
+    $('loadSampleBtn').addEventListener('click', () => {
+      const f = makeSampleCard('front');
+      const b = makeSampleCard('back');
+      let loaded = 0;
+      const done = () => {
+        loaded += 1;
+        if (loaded === 2) {
+          state.frontImg = f;
+          state.backImg = b;
+          $('frontStatus').textContent = '已載入示範正面';
+          $('backStatus').textContent = '已載入示範反面';
+          $('statusToast').textContent = '🧪 已載入虛構示範證件，你可以調整浮水印文字、角度與顏色即時測試！';
+          renderAll();
+        }
+      };
+      f.onload = done;
+      b.onload = done;
+    });
+
+    $('clearAllBtn').addEventListener('click', () => {
+      state.frontImg = null;
+      state.backImg = null;
+      state.frontName = '';
+      state.backName = '';
+      $('frontInput').value = '';
+      $('backInput').value = '';
+      $('frontStatus').textContent = '尚未載入';
+      $('backStatus').textContent = '尚未載入';
+      $('frontCanvas').getContext('2d').clearRect(0, 0, $('frontCanvas').width, $('frontCanvas').height);
+      $('backCanvas').getContext('2d').clearRect(0, 0, $('backCanvas').width, $('backCanvas').height);
+      $('printFrontImg').removeAttribute('src');
+      $('printBackImg').removeAttribute('src');
+      $('statusToast').textContent = '🧹 已徹底清除瀏覽器記憶體中的所有證件圖片。';
+      renderAll();
+    });
+
+    function triggerDownload(dataUrl, filename) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    $('downloadFrontBtn').addEventListener('click', () => {
+      if (!state.frontImg) return;
+      triggerDownload($('frontCanvas').toDataURL('image/png'), `證件正面_防盜浮水印_${todayIso}.png`);
+      $('statusToast').textContent = '✅ 已下載正面防盜浮水印 PNG（EXIF 已自動移除）。';
+    });
+
+    $('downloadBackBtn').addEventListener('click', () => {
+      if (!state.backImg) return;
+      triggerDownload($('backCanvas').toDataURL('image/png'), `證件反面_防盜浮水印_${todayIso}.png`);
+      $('statusToast').textContent = '✅ 已下載反面防盜浮水印 PNG（EXIF 已自動移除）。';
+    });
+
+    $('downloadCombinedBtn').addEventListener('click', () => {
+      if (!state.frontImg && !state.backImg) return;
+      const frontSize = state.frontImg ? { width: $('frontCanvas').width, height: $('frontCanvas').height } : null;
+      const backSize = state.backImg ? { width: $('backCanvas').width, height: $('backCanvas').height } : null;
+      const layout = computeCombinedLayout(frontSize, backSize);
+
+      const out = document.createElement('canvas');
+      out.width = layout.canvasWidth;
+      out.height = layout.canvasHeight;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, out.width, out.height);
+
+      // Header
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 26px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('證件正反面影本（防盜浮水印專用）', out.width / 2, 56);
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 18px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+      ctx.fillText(getCurrentStamp(), out.width / 2, 90, out.width - 96);
+
+      layout.blocks.forEach((blk) => {
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 20px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(blk.label, blk.x, blk.labelY + 22);
+        const srcCanvas = blk.role === 'front' ? $('frontCanvas') : $('backCanvas');
+        ctx.drawImage(srcCanvas, blk.x, blk.y, blk.width, blk.height);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(blk.x, blk.y, blk.width, blk.height);
+      });
+
+      triggerDownload(out.toDataURL('image/png'), `證件正反面合圖_防盜浮水印_${todayIso}.png`);
+      $('statusToast').textContent = '✅ 已匯出正反面合併高清防盜圖（PNG，EXIF 已自動移除）。';
+    });
+
+    $('printPdfBtn').addEventListener('click', () => {
+      if (!state.frontImg && !state.backImg) return;
+      $('printMeta').textContent = `用途宣告：${getCurrentStamp()}`;
+      if (state.frontImg) {
+        $('printFrontImg').src = $('frontCanvas').toDataURL('image/png');
+        $('printFrontBlock').style.display = 'block';
+      } else {
+        $('printFrontBlock').style.display = 'none';
+      }
+      if (state.backImg) {
+        $('printBackImg').src = $('backCanvas').toDataURL('image/png');
+        $('printBackBlock').style.display = 'block';
+      } else {
+        $('printBackBlock').style.display = 'none';
+      }
+      setTimeout(() => window.print(), 120);
+    });
+
+    ['recipientInput', 'customTextInput', 'dateInput', 'dateFormatSelect', 'includeDateChk', 'grayscaleChk', 'opacityRange', 'fontSizeRange', 'angleRange', 'spacingRange'].forEach((id) => {
+      $(id).addEventListener('input', renderAll);
+      $(id).addEventListener('change', renderAll);
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
