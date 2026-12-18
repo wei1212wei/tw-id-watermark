@@ -559,6 +559,12 @@
             <div class="slider-head"><span>排列間距（越小越密集）</span><span id="spacingVal">標準</span></div>
             <input type="range" id="spacingRange" min="80" max="240" value="140" />
           </div>
+
+          <label class="field-label" for="exportFormatSelect">匯出圖檔格式（v1.1 支援輕量 JPG 防超過 2MB 上傳限制）</label>
+          <select id="exportFormatSelect">
+            <option value="jpeg" selected>輕量 JPG（推薦・檔案小、不易被公司／銀行系統拒收）</option>
+            <option value="png">無損 PNG（最高畫質・檔案較大）</option>
+          </select>
         </div>
       </section>
 
@@ -572,10 +578,10 @@
           </div>
 
           <div class="btn-row" style="margin-top:0; margin-bottom:14px;">
-            <button type="button" class="btn btn-primary" id="downloadCombinedBtn" disabled>⬇️ 下載正反面合併高清圖 (PNG)</button>
+            <button type="button" class="btn btn-primary" id="downloadCombinedBtn" disabled>⬇️ 下載正反面合併圖</button>
             <button type="button" class="btn btn-dark" id="printPdfBtn" disabled>🖨️ 一鍵列印／另存 A4 PDF</button>
-            <button type="button" class="btn btn-outline" id="downloadFrontBtn" disabled>下載正面 PNG</button>
-            <button type="button" class="btn btn-outline" id="downloadBackBtn" disabled>下載反面 PNG</button>
+            <button type="button" class="btn btn-outline" id="downloadFrontBtn" disabled>下載正面</button>
+            <button type="button" class="btn btn-outline" id="downloadBackBtn" disabled>下載反面</button>
           </div>
           <div class="toast" id="statusToast" role="status" aria-live="polite"></div>
 
@@ -653,7 +659,9 @@
       buildWatermarkText,
       computeFitSize,
       computeCombinedLayout,
-      normalizeStyleOptions
+      normalizeStyleOptions,
+      resolveExportFormat,
+      estimateDataUrlBytes
     } from './watermark-engine.js';
 
     const state = {
@@ -796,10 +804,14 @@
       $('downloadFrontBtn').disabled = !state.frontImg;
       $('downloadBackBtn').disabled = !state.backImg;
 
+      const fmt = resolveExportFormat($('exportFormatSelect').value);
+      const formatKb = (bytes) => `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
       if (state.frontImg) {
         $('frontBox').style.display = 'block';
         const dim = drawWatermarkedCanvas($('frontCanvas'), state.frontImg, stamp, style, grayscale);
-        $('frontDim').textContent = `${dim.width} × ${dim.height} px`;
+        const kb = formatKb(estimateDataUrlBytes($('frontCanvas').toDataURL(fmt.mime, fmt.quality)));
+        $('frontDim').textContent = `${dim.width} × ${dim.height} px · 約 ${kb} (${fmt.ext.toUpperCase()})`;
       } else {
         $('frontBox').style.display = 'none';
       }
@@ -807,36 +819,57 @@
       if (state.backImg) {
         $('backBox').style.display = 'block';
         const dim = drawWatermarkedCanvas($('backCanvas'), state.backImg, stamp, style, grayscale);
-        $('backDim').textContent = `${dim.width} × ${dim.height} px`;
+        const kb = formatKb(estimateDataUrlBytes($('backCanvas').toDataURL(fmt.mime, fmt.quality)));
+        $('backDim').textContent = `${dim.width} × ${dim.height} px · 約 ${kb} (${fmt.ext.toUpperCase()})`;
       } else {
         $('backBox').style.display = 'none';
       }
     }
 
-    function loadFile(file, side) {
+    async function decodeWithExifOrientation(file) {
+      if (typeof createImageBitmap === 'function') {
+        try {
+          return await createImageBitmap(file, { imageOrientation: 'from-image' });
+        } catch {
+          // Fall back to FileReader + HTMLImageElement below
+        }
+      }
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function loadFile(file, side) {
       if (!file || !file.type.startsWith('image/')) {
         $('statusToast').textContent = '請選擇圖片格式檔案（JPG / PNG / WebP）。';
         return;
       }
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          if (side === 'front') {
-            state.frontImg = img;
-            state.frontName = file.name;
-            $('frontStatus').textContent = `已載入：${file.name.slice(0, 18)}`;
-          } else {
-            state.backImg = img;
-            state.backName = file.name;
-            $('backStatus').textContent = `已載入：${file.name.slice(0, 18)}`;
-          }
-          $('statusToast').textContent = '✅ 已在本機完成防盜浮水印繪製（圖片未上傳任何伺服器）。';
-          renderAll();
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
+      try {
+        const decoded = await decodeWithExifOrientation(file);
+        if (side === 'front') {
+          if (state.frontImg && typeof state.frontImg.close === 'function') state.frontImg.close();
+          state.frontImg = decoded;
+          state.frontName = file.name;
+          $('frontStatus').textContent = `已載入：${file.name.slice(0, 18)}`;
+        } else {
+          if (state.backImg && typeof state.backImg.close === 'function') state.backImg.close();
+          state.backImg = decoded;
+          state.backName = file.name;
+          $('backStatus').textContent = `已載入：${file.name.slice(0, 18)}`;
+        }
+        $('statusToast').textContent = '✅ 已在本機依 EXIF 方向自動轉正並繪製防盜浮水印（0 上傳）。';
+        renderAll();
+      } catch {
+        $('statusToast').textContent = '無法讀取此圖片檔案，請改用常見 JPG / PNG 格式。';
+      }
     }
 
     $('frontInput').addEventListener('change', (e) => loadFile(e.target.files[0], 'front'));
@@ -947,18 +980,21 @@
 
     $('downloadFrontBtn').addEventListener('click', () => {
       if (!state.frontImg) return;
-      triggerDownload($('frontCanvas').toDataURL('image/png'), `證件正面_防盜浮水印_${todayIso}.png`);
-      $('statusToast').textContent = '✅ 已下載正面防盜浮水印 PNG（EXIF 已自動移除）。';
+      const fmt = resolveExportFormat($('exportFormatSelect').value);
+      triggerDownload($('frontCanvas').toDataURL(fmt.mime, fmt.quality), `證件正面_防盜浮水印_${todayIso}.${fmt.ext}`);
+      $('statusToast').textContent = `✅ 已下載正面防盜浮水印 ${fmt.ext.toUpperCase()}（EXIF 已自動移除）。`;
     });
 
     $('downloadBackBtn').addEventListener('click', () => {
       if (!state.backImg) return;
-      triggerDownload($('backCanvas').toDataURL('image/png'), `證件反面_防盜浮水印_${todayIso}.png`);
-      $('statusToast').textContent = '✅ 已下載反面防盜浮水印 PNG（EXIF 已自動移除）。';
+      const fmt = resolveExportFormat($('exportFormatSelect').value);
+      triggerDownload($('backCanvas').toDataURL(fmt.mime, fmt.quality), `證件反面_防盜浮水印_${todayIso}.${fmt.ext}`);
+      $('statusToast').textContent = `✅ 已下載反面防盜浮水印 ${fmt.ext.toUpperCase()}（EXIF 已自動移除）。`;
     });
 
     $('downloadCombinedBtn').addEventListener('click', () => {
       if (!state.frontImg && !state.backImg) return;
+      const fmt = resolveExportFormat($('exportFormatSelect').value);
       const frontSize = state.frontImg ? { width: $('frontCanvas').width, height: $('frontCanvas').height } : null;
       const backSize = state.backImg ? { width: $('backCanvas').width, height: $('backCanvas').height } : null;
       const layout = computeCombinedLayout(frontSize, backSize);
@@ -991,8 +1027,8 @@
         ctx.strokeRect(blk.x, blk.y, blk.width, blk.height);
       });
 
-      triggerDownload(out.toDataURL('image/png'), `證件正反面合圖_防盜浮水印_${todayIso}.png`);
-      $('statusToast').textContent = '✅ 已匯出正反面合併高清防盜圖（PNG，EXIF 已自動移除）。';
+      triggerDownload(out.toDataURL(fmt.mime, fmt.quality), `證件正反面合圖_防盜浮水印_${todayIso}.${fmt.ext}`);
+      $('statusToast').textContent = `✅ 已匯出正反面合併防盜圖（${fmt.ext.toUpperCase()}，EXIF 已自動移除）。`;
     });
 
     $('printPdfBtn').addEventListener('click', () => {
@@ -1013,7 +1049,7 @@
       setTimeout(() => window.print(), 120);
     });
 
-    ['recipientInput', 'customTextInput', 'dateInput', 'dateFormatSelect', 'includeDateChk', 'grayscaleChk', 'opacityRange', 'fontSizeRange', 'angleRange', 'spacingRange'].forEach((id) => {
+    ['recipientInput', 'customTextInput', 'dateInput', 'dateFormatSelect', 'includeDateChk', 'grayscaleChk', 'opacityRange', 'fontSizeRange', 'angleRange', 'spacingRange', 'exportFormatSelect'].forEach((id) => {
       $(id).addEventListener('input', renderAll);
       $(id).addEventListener('change', renderAll);
     });
