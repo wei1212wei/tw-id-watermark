@@ -137,3 +137,25 @@ export function normalizeStyleOptions(opts = {}) {
     spacingY: clamp(opts.spacingY, 70, 320, 140)
   };
 }
+
+/**
+ * Resolve export format settings (compact JPEG vs lossless PNG).
+ */
+export function resolveExportFormat(format = 'jpeg') {
+  if (format === 'png') {
+    return { mime: 'image/png', ext: 'png', quality: undefined, label: 'PNG（無損畫質）' };
+  }
+  return { mime: 'image/jpeg', ext: 'jpg', quality: 0.88, label: 'JPG（輕量小檔・推薦）' };
+}
+
+/**
+ * Estimate exact decoded byte size of a base64 Data URL.
+ */
+export function estimateDataUrlBytes(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') return 0;
+  const idx = dataUrl.indexOf(',');
+  if (idx === -1) return 0;
+  const b64 = dataUrl.slice(idx + 1);
+  const padding = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
+  return Math.max(0, Math.floor((b64.length * 3) / 4) - padding);
+}
